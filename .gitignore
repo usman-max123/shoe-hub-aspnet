@@ -1,0 +1,17 @@
+## .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+## Secrets & local config  (NEVER commit these)
+.env
+appsettings.Local.json
+secrets.json
+## Uploaded images (keep the folder only)
+src/ShoeHub.Web/wwwroot/uploads/*
+!src/ShoeHub.Web/wwwroot/uploads/.gitkeep
+## Generated
+migrations.sql
+*.bacpac
