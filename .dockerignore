@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+.git/
+.github/
+tests/
+docs/
+**/node_modules/
+**/*.user
+.env
+src/ShoeHub.Web/wwwroot/uploads/*
+!src/ShoeHub.Web/wwwroot/uploads/.gitkeep
