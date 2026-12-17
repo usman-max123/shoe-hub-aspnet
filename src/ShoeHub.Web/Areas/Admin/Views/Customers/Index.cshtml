@@ -1,0 +1,28 @@
+@model List<CustomerRowViewModel>
+@{ ViewData["Title"] = "Customers"; }
+<div class="admin-toolbar">
+    <form method="get" class="admin-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" name="q" value="@ViewData["Search"]" placeholder="Search name or email..." /></form>
+    <span class="muted">@Model.Count customer(s)</span>
+</div>
+<div class="glass-card p-0 overflow-hidden">
+    <div class="table-responsive"><table class="table admin-table align-middle mb-0">
+        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Orders</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td><strong>@c.FullName</strong></td>
+                <td>@c.Email</td>
+                <td>@(c.PhoneNumber ?? "-")</td>
+                <td>@c.JoinedAt.ToDay()</td>
+                <td>@c.OrderCount</td>
+                <td><span class="status-pill @(c.IsActive ? "st-delivered" : "st-cancelled")">@(c.IsActive ? "Active" : "Deactivated")</span></td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-ghost btn-sm" asp-action="Details" asp-route-id="@c.Id">View</a>
+                    <form method="post" asp-action="ToggleActive" asp-route-id="@c.Id" class="d-inline"><button type="submit" class="btn btn-ghost btn-sm">@(c.IsActive ? "Deactivate" : "Activate")</button></form>
+                </td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="7" class="text-center muted py-4">No customers yet.</td></tr> }
+        </tbody></table></div>
+</div>
