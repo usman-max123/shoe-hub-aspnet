@@ -1,0 +1,31 @@
+@model EditProfileViewModel
+@{ ViewData["Title"] = "Edit profile"; }
+<section class="section">
+    <div class="container narrow">
+        <a class="back-link" asp-action="Index"><i class="fa-solid fa-arrow-left"></i> Back to profile</a>
+        <div class="glass-card p-4 p-md-5 mt-3">
+            <h1 class="h3 mb-4">Edit profile</h1>
+            <form method="post" asp-action="Edit" novalidate>
+                <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                <div class="row g-3">
+                    <div class="col-md-6"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" value="@Model.Email" disabled /></div>
+                    <div class="col-md-6"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control" /><span asp-validation-for="PhoneNumber" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="AlternatePhone" class="form-label"></label><input asp-for="AlternatePhone" class="form-control" /><span asp-validation-for="AlternatePhone" class="text-danger small"></span></div>
+                    <div class="col-md-6">
+                        <label asp-for="Gender" class="form-label"></label>
+                        <select asp-for="Gender" class="form-select">
+                            <option value="">Prefer not to say</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6"><label asp-for="DateOfBirth" class="form-label"></label><input asp-for="DateOfBirth" type="date" class="form-control" /><span asp-validation-for="DateOfBirth" class="text-danger small"></span></div>
+                </div>
+                <div class="mt-4 d-flex gap-2"><button type="submit" class="btn btn-brand">Save changes</button><a class="btn btn-ghost" asp-action="Index">Cancel</a></div>
+            </form>
+        </div>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
