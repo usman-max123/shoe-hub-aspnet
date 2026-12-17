@@ -1,0 +1,31 @@
+@model OrderStatus
+@{
+    var steps = new[] { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Processing, OrderStatus.Shipped, OrderStatus.Delivered };
+    var icons = new Dictionary<OrderStatus, string>
+    {
+        [OrderStatus.Pending] = "fa-clock", [OrderStatus.Confirmed] = "fa-circle-check", [OrderStatus.Processing] = "fa-gears",
+        [OrderStatus.Shipped] = "fa-truck-fast", [OrderStatus.Delivered] = "fa-box-open"
+    };
+}
+@if (Model == OrderStatus.Cancelled)
+{
+    <div class="tracker-cancelled"><i class="fa-solid fa-ban"></i> This order was cancelled.</div>
+}
+else
+{
+    <div class="tracker">
+        @for (var i = 0; i < steps.Length; i++)
+        {
+            var done = (int)steps[i] <= (int)Model;
+            var current = steps[i] == Model;
+            <div class="t-step @(done ? "done" : "") @(current ? "current" : "")">
+                <span class="t-dot"><i class="fa-solid @icons[steps[i]]"></i></span>
+                <span class="t-label">@steps[i]</span>
+            </div>
+            @if (i < steps.Length - 1)
+            {
+                <span class="t-line @((int)steps[i + 1] <= (int)Model ? "done" : "")"></span>
+            }
+        }
+    </div>
+}
