@@ -1,0 +1,30 @@
+@model ReportsViewModel
+@{ ViewData["Title"] = "Reports"; }
+<form method="get" class="glass-card p-3 mb-4 report-filter">
+    <label>From <input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control" /></label>
+    <label>To <input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control" /></label>
+    <button type="submit" class="btn btn-brand">Apply</button>
+</form>
+
+<div class="stat-grid">
+    <div class="stat-card"><span class="sc-ic"><i class="fa-solid fa-sack-dollar"></i></span><div><strong>@Model.TotalRevenue.ToMoney()</strong><span>Revenue (excl. cancelled)</span></div></div>
+    <div class="stat-card"><span class="sc-ic"><i class="fa-solid fa-receipt"></i></span><div><strong>@Model.TotalOrders</strong><span>Orders</span></div></div>
+    <div class="stat-card"><span class="sc-ic"><i class="fa-solid fa-scale-balanced"></i></span><div><strong>@Model.AverageOrderValue.ToMoney()</strong><span>Average order value</span></div></div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-xl-6"><div class="glass-card p-4 h-100"><h2 class="h5 mb-3">Sales by day</h2>
+        <div class="table-responsive"><table class="table admin-table mb-0"><thead><tr><th>Date</th><th>Orders</th><th class="text-end">Revenue</th></tr></thead><tbody>
+        @foreach (var r in Model.SalesByDay) { <tr><td>@r.Day.ToDay()</td><td>@r.Orders</td><td class="text-end">@r.Revenue.ToMoney()</td></tr> }
+        @if (Model.SalesByDay.Count == 0) { <tr><td colspan="3" class="muted text-center py-3">No sales in this period.</td></tr> }
+        </tbody></table></div></div></div>
+    <div class="col-xl-6"><div class="glass-card p-4 h-100"><h2 class="h5 mb-3">Product-wise sales</h2>
+        <div class="table-responsive"><table class="table admin-table mb-0"><thead><tr><th>Product</th><th>Units</th><th class="text-end">Revenue</th></tr></thead><tbody>
+        @foreach (var r in Model.ProductSales) { <tr><td>@r.ProductName</td><td>@r.UnitsSold</td><td class="text-end">@r.Revenue.ToMoney()</td></tr> }
+        @if (Model.ProductSales.Count == 0) { <tr><td colspan="3" class="muted text-center py-3">No product sales in this period.</td></tr> }
+        </tbody></table></div></div></div>
+    <div class="col-12"><div class="glass-card p-4"><h2 class="h5 mb-3">Order status report</h2>
+        <div class="table-responsive"><table class="table admin-table mb-0"><thead><tr><th>Status</th><th>Orders</th><th class="text-end">Amount</th></tr></thead><tbody>
+        @foreach (var r in Model.StatusReport) { <tr><td><span class="status-pill @r.Status.ToBadgeClass()">@r.Status</span></td><td>@r.Count</td><td class="text-end">@r.Amount.ToMoney()</td></tr> }
+        </tbody></table></div></div></div>
+</div>

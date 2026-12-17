@@ -1,0 +1,54 @@
+@model ContactViewModel
+@{ ViewData["Title"] = "Contact us"; }
+<section class="page-hero">
+    <div class="container"><h1 class="page-title">Contact <span class="grad">us</span></h1><p class="muted">Have a question? We would love to hear from you.</p></div>
+</section>
+<section class="section pt-0">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="glass-card p-4 p-md-5">
+                    <h2 class="h4 mb-4">Send a message</h2>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form method="post" asp-controller="Contact" asp-action="Index" novalidate>
+                            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                            <div class="mb-3">
+                                <label asp-for="Subject" class="form-label"></label>
+                                <input asp-for="Subject" class="form-control" placeholder="What is this about?" />
+                                <span asp-validation-for="Subject" class="text-danger small"></span>
+                            </div>
+                            <div class="mb-3">
+                                <label asp-for="Message" class="form-label"></label>
+                                <textarea asp-for="Message" class="form-control" rows="5" placeholder="Write your message..."></textarea>
+                                <span asp-validation-for="Message" class="text-danger small"></span>
+                            </div>
+                            <button type="submit" class="btn btn-brand"><i class="fa-solid fa-paper-plane"></i> Send message</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="login-gate">
+                            <i class="fa-solid fa-lock"></i>
+                            <p>Please log in to send us a message. It only takes a moment.</p>
+                            <a class="btn btn-brand" asp-controller="Account" asp-action="Login" asp-route-returnUrl="/Contact">Log in</a>
+                            <a class="btn btn-ghost" asp-controller="Account" asp-action="Register">Create account</a>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="glass-card p-4 p-md-5 h-100">
+                    <h2 class="h4 mb-4">Our info</h2>
+                    <ul class="info-list">
+                        <li><span class="ic"><i class="fa-solid fa-envelope"></i></span><div><strong>Email</strong><span class="muted">shoehub@email.com</span></div></li>
+                        <li><span class="ic"><i class="fa-solid fa-phone"></i></span><div><strong>Phone</strong><span class="muted">+92 300 1234567</span></div></li>
+                        <li><span class="ic"><i class="fa-solid fa-location-dot"></i></span><div><strong>Location</strong><span class="muted">Pakistan</span></div></li>
+                        <li><span class="ic"><i class="fa-solid fa-clock"></i></span><div><strong>Hours</strong><span class="muted">Mon-Sat: 9AM - 8PM</span></div></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,54 @@
+@model Order
+@{
+    ViewData["Title"] = "Order " + Model.OrderNumber;
+    var finalState = Model.Status is OrderStatus.Delivered or OrderStatus.Cancelled;
+}
+<a class="back-link" asp-action="Index"><i class="fa-solid fa-arrow-left"></i> Back to orders</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 mb-4">
+    <div><h2 class="h4 mb-1">@Model.OrderNumber</h2><span class="muted">@Model.CreatedAt.ToDisplay() · @(Model.User?.Profile?.FullName ?? Model.User?.Email)</span></div>
+    <span class="status-pill lg @Model.Status.ToBadgeClass()">@Model.Status</span>
+</div>
+
+<div class="glass-card p-4 mb-4"><partial name="~/Views/Shared/_OrderTracker.cshtml" model="Model.Status" /></div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="glass-card p-4 mb-4">
+            <h3 class="h6 mb-3">Items</h3>
+            @foreach (var i in Model.Items)
+            {
+                <div class="sum-row"><span>@i.ProductName <span class="muted">(@i.UnitPrice.ToMoney() × @i.Quantity)</span></span><strong>@i.LineTotal.ToMoney()</strong></div>
+            }
+            <hr />
+            <div class="sum-row"><span>Subtotal</span><strong>@Model.SubTotal.ToMoney()</strong></div>
+            <div class="sum-row"><span>Shipping</span><strong>@Model.ShippingFee.ToMoney()</strong></div>
+            <div class="sum-row total"><span>Total</span><strong>@Model.TotalAmount.ToMoney()</strong></div>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6"><div class="glass-card p-4 h-100"><h3 class="h6 mb-3">Ship to</h3><p class="mb-1"><strong>@Model.ShippingRecipient</strong></p><p class="mb-1">@Model.ShippingPhone</p><p class="muted mb-0">@Model.ShippingAddress</p></div></div>
+            <div class="col-md-6"><div class="glass-card p-4 h-100"><h3 class="h6 mb-3">Payment</h3><p class="mb-2">Cash on Delivery</p>@if (Model.Payment is not null) { <span class="status-pill @Model.Payment.Status.ToBadgeClass()">@Model.Payment.Status</span> }</div></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="glass-card p-4">
+            <h3 class="h6 mb-3">Update status</h3>
+            @if (finalState)
+            {
+                <p class="muted mb-0">This order is @Model.Status and can no longer be changed.</p>
+            }
+            else
+            {
+                <form method="post" asp-action="UpdateStatus" asp-route-id="@Model.Id">
+                    <select name="status" class="form-select mb-3">
+                        @foreach (var s in Enum.GetValues<OrderStatus>().Where(s => (int)s > (int)Model.Status))
+                        {
+                            <option value="@s">@s</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-brand w-100">Update status</button>
+                </form>
+                <p class="muted small mt-3 mb-0">Choosing Cancelled returns the items to stock. Delivered marks the payment as Paid.</p>
+            }
+        </div>
+    </div>
+</div>
