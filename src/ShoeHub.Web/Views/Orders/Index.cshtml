@@ -1,0 +1,28 @@
+@model List<Order>
+@{ ViewData["Title"] = "My orders"; }
+<section class="page-hero compact"><div class="container"><h1 class="page-title">My <span class="grad">orders</span></h1></div></section>
+<section class="section pt-0">
+    <div class="container narrow">
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state">
+                <i class="fa-solid fa-box-open"></i>
+                <h3>No orders yet</h3>
+                <p class="muted">When you place an order you can track it here.</p>
+                <a class="btn btn-brand" asp-controller="Products" asp-action="Index">Shop now</a>
+            </div>
+        }
+        @foreach (var o in Model)
+        {
+            <a class="order-card glass-card" asp-action="Details" asp-route-id="@o.Id">
+                <div>
+                    <strong>@o.OrderNumber</strong>
+                    <span class="muted small d-block">@o.CreatedAt.ToDisplay() · @o.Items.Sum(i => i.Quantity) item(s)</span>
+                </div>
+                <span class="status-pill @o.Status.ToBadgeClass()">@o.Status</span>
+                <strong class="o-total">@o.TotalAmount.ToMoney()</strong>
+                <i class="fa-solid fa-chevron-right muted"></i>
+            </a>
+        }
+    </div>
+</section>
