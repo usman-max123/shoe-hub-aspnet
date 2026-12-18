@@ -1,0 +1,31 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Log in"; }
+<section class="auth-wrap">
+    <div class="auth-card glass-card">
+        <a asp-controller="Home" asp-action="Index" class="auth-logo"><img src="~/images/logo.png" alt="Shoe Hub" class="brand-logo" /></a>
+        <h1 class="auth-title">Welcome back</h1>
+        <p class="muted text-center mb-4">Log in to track orders and check out faster.</p>
+        <form method="post" asp-controller="Account" asp-action="Login" novalidate>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+            <div class="field">
+                <i class="fa-solid fa-envelope"></i>
+                <input asp-for="Email" class="form-control" placeholder="Email address" autocomplete="email" />
+            </div>
+            <span asp-validation-for="Email" class="text-danger small"></span>
+            <div class="field mt-3">
+                <i class="fa-solid fa-lock"></i>
+                <input asp-for="Password" class="form-control" placeholder="Password" autocomplete="current-password" />
+                <button type="button" class="pw-toggle" aria-label="Show password"><i class="fa-solid fa-eye"></i></button>
+            </div>
+            <span asp-validation-for="Password" class="text-danger small"></span>
+            <div class="form-check my-3">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label muted"></label>
+            </div>
+            <button type="submit" class="btn btn-brand w-100">Log in</button>
+        </form>
+        <p class="text-center muted mt-4 mb-0">New here? <a class="link-brand" asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a></p>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

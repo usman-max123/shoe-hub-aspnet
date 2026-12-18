@@ -1,0 +1,81 @@
+@model HomeViewModel
+@{ ViewData["Title"] = "Premium shoes for every step"; }
+
+<section class="hero">
+    <div class="container hero-grid">
+        <div class="hero-copy">
+            <span class="eyebrow reveal"><i class="fa-solid fa-bolt"></i> New season 2026</span>
+            <h1 class="hero-title reveal">Move <span class="grad">faster.</span><br />Step further.</h1>
+            <p class="hero-sub reveal">Premium sneakers and running shoes built for comfort, performance and everyday style. Free delivery on orders over $150.</p>
+            <div class="hero-cta reveal">
+                <a class="btn btn-brand btn-lg" asp-controller="Products" asp-action="Index">Shop collection <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="btn btn-ghost btn-lg" href="#new">New arrivals</a>
+            </div>
+            <div class="hero-stats reveal">
+                <div><strong>@Model.ProductCount+</strong><span>Styles</span></div>
+                <div><strong>COD</strong><span>Pay on delivery</span></div>
+                <div><strong>4.9<i class="fa-solid fa-star"></i></strong><span>Customer rating</span></div>
+            </div>
+        </div>
+
+        <div class="hero-stage" id="heroStage" aria-hidden="true">
+            <div class="stage-disc"></div>
+            <div class="stage-ring"></div>
+            <div class="stage-item s-main float-a" data-depth="1"><img src="~/images/products/shoe6.png" alt="" /></div>
+            <div class="stage-item s-left float-b" data-depth="0.55"><img src="~/images/products/shoe3.png" alt="" /></div>
+            <div class="stage-item s-right float-c" data-depth="0.75"><img src="~/images/products/shoe9.png" alt="" /></div>
+            <div class="chip chip-a"><i class="fa-solid fa-truck-fast"></i> Fast delivery</div>
+            <div class="chip chip-b"><i class="fa-solid fa-shield-heart"></i> Genuine quality</div>
+            <div class="chip chip-c">from <strong>$95</strong></div>
+        </div>
+    </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+        @for (var i = 0; i < 2; i++)
+        {
+            <span>FREE SHIPPING OVER $150</span><span>•</span><span>CASH ON DELIVERY</span><span>•</span><span>EASY ORDER TRACKING</span><span>•</span><span>PREMIUM QUALITY</span><span>•</span>
+        }
+    </div>
+</div>
+
+<section class="section">
+    <div class="container">
+        <div class="section-head reveal">
+            <h2>Shop by category</h2>
+            <p class="muted">Find the perfect pair for the way you move.</p>
+        </div>
+        <div class="cat-row reveal">
+            @foreach (var c in Model.Categories)
+            {
+                <a class="cat-pill" asp-controller="Products" asp-action="Index" asp-route-categoryId="@c.Id">@c.Name <i class="fa-solid fa-arrow-right"></i></a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section" id="new">
+    <div class="container">
+        <div class="section-head reveal">
+            <h2>New arrivals</h2>
+            <a class="link-more" asp-controller="Products" asp-action="Index">View all <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        <div class="product-grid">
+            @foreach (var p in Model.NewArrivals)
+            {
+                <partial name="_ProductCard" model="p" />
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="feature-grid">
+            <div class="feature reveal" data-tilt><i class="fa-solid fa-truck-fast"></i><h3>Fast delivery</h3><p class="muted">Quick dispatch with live order tracking from pending to delivered.</p></div>
+            <div class="feature reveal" data-tilt><i class="fa-solid fa-hand-holding-dollar"></i><h3>Pay on delivery</h3><p class="muted">No card needed. Pay in cash when your shoes arrive at your door.</p></div>
+            <div class="feature reveal" data-tilt><i class="fa-solid fa-shield-heart"></i><h3>Quality you can feel</h3><p class="muted">Carefully selected shoes with real customer reviews from verified buyers.</p></div>
+        </div>
+    </div>
+</section>
