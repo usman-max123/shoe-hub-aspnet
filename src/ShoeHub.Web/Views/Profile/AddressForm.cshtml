@@ -1,0 +1,26 @@
+@model AddressViewModel
+@{ ViewData["Title"] = Model.Id == 0 ? "Add address" : "Edit address"; }
+<section class="section">
+    <div class="container narrow">
+        <a class="back-link" asp-action="Index"><i class="fa-solid fa-arrow-left"></i> Back to profile</a>
+        <div class="glass-card p-4 p-md-5 mt-3">
+            <h1 class="h3 mb-4">@ViewData["Title"]</h1>
+            <form method="post" asp-action="@(Model.Id == 0 ? "AddAddress" : "EditAddress")" novalidate>
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                <div class="row g-3">
+                    <div class="col-md-4"><label asp-for="Label" class="form-label"></label><input asp-for="Label" class="form-control" /><span asp-validation-for="Label" class="text-danger small"></span></div>
+                    <div class="col-md-4"><label asp-for="RecipientName" class="form-label"></label><input asp-for="RecipientName" class="form-control" /><span asp-validation-for="RecipientName" class="text-danger small"></span></div>
+                    <div class="col-md-4"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control" /><span asp-validation-for="PhoneNumber" class="text-danger small"></span></div>
+                    <div class="col-12"><label asp-for="Line1" class="form-label"></label><input asp-for="Line1" class="form-control" /><span asp-validation-for="Line1" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /><span asp-validation-for="City" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="PostalCode" class="form-label"></label><input asp-for="PostalCode" class="form-control" /><span asp-validation-for="PostalCode" class="text-danger small"></span></div>
+                    <div class="col-12 form-check ms-1"><input asp-for="IsDefault" class="form-check-input" /><label asp-for="IsDefault" class="form-check-label"></label></div>
+                </div>
+                <div class="mt-4 d-flex gap-2"><button type="submit" class="btn btn-brand">Save address</button><a class="btn btn-ghost" asp-action="Index">Cancel</a></div>
+            </form>
+        </div>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
