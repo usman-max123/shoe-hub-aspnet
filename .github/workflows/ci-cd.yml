@@ -5,9 +5,9 @@ name: CI-CD
 # Azure deployment is OPTIONAL and OFF by default (set repository variable DEPLOY_TO_AZURE=true to enable).
 on:
   push:
-    branches: [ main ]
+    branches: [ main, develop, 'feature/**' ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, develop ]
   workflow_dispatch:
 
 permissions:
