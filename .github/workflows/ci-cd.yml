@@ -1,0 +1,225 @@
+name: CI-CD
+
+# CI  : runs on every push and pull request  (build + test + container smoke test)
+# CD  : runs on push to main  (build Docker image -> publish to GitHub Container Registry)
+# Azure deployment is OPTIONAL and OFF by default (set repository variable DEPLOY_TO_AZURE=true to enable).
+on:
+  push:
+    branches: [ main, develop, 'feature/**' ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  DOTNET_VERSION: '10.0.x'
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1) Checkout -> SDK -> restore -> build -> test -> migration script
+  # ------------------------------------------------------------------
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore NuGet packages
+        run: dotnet restore ShoeHub.sln
+
+      - name: Build
+        run: dotnet build ShoeHub.sln --configuration Release --no-restore
+
+      - name: Run automated tests
+        run: >
+          dotnet test ShoeHub.sln --configuration Release --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory ./TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/*.trx
+
+      - name: Generate idempotent SQL script from EF migrations
+        env:
+          # dummy value: the script is generated offline, no database is contacted
+          ConnectionStrings__DefaultConnection: "Server=localhost;Database=ci;User Id=sa;Password=x;TrustServerCertificate=True"
+        run: |
+          dotnet tool restore
+          dotnet ef migrations script --idempotent \
+            --project src/ShoeHub.Web --configuration Release --no-build \
+            --output migrations.sql
+
+      - name: Upload migration script
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-script
+          path: migrations.sql
+
+  # ------------------------------------------------------------------
+  # 1b) Start the real containers (web + SQL Server) and check /health.
+  #     This proves the Dockerfile, docker-compose and the EF migrations work together.
+  # ------------------------------------------------------------------
+  container-test:
+    name: Docker compose smoke test
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create temporary .env with random throw-away passwords
+        run: |
+          echo "MSSQL_SA_PASSWORD=Aa1!$(openssl rand -hex 10)" >> .env
+          echo "SEED_ADMIN_EMAIL=admin@shoehub.com" >> .env
+          echo "SEED_ADMIN_PASSWORD=Aa1!$(openssl rand -hex 10)" >> .env
+
+      - name: Build and start containers
+        run: docker compose up --build -d
+
+      - name: Wait for the application and database to be healthy
+        run: |
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/health || true)
+            echo "Attempt $i -> HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 5
+          done
+          echo "Containers did not become healthy" && exit 1
+
+      - name: Check the home page loads
+        run: curl --fail --silent --show-error http://localhost:8080/ -o /dev/null
+
+      - name: Show container logs
+        if: always()
+        run: docker compose logs --no-color
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
+
+  # ------------------------------------------------------------------
+  # 2) Build the Docker image and publish it to GitHub Container Registry
+  # ------------------------------------------------------------------
+  docker:
+    name: Build and push Docker image
+    needs: [build-test, container-test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.img.outputs.name }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image name (registry names must be lowercase)
+        id: img
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.img.outputs.name }}:${{ github.sha }}
+            ${{ steps.img.outputs.name }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ------------------------------------------------------------------
+  # 3) OPTIONAL - Deploy to Azure (skipped unless DEPLOY_TO_AZURE=true).  The "production" environment requires a manual
+  #    approval (Settings -> Environments -> production -> Required reviewers)
+  # ------------------------------------------------------------------
+  deploy:
+    name: Approve, migrate database and deploy to Azure (optional)
+    needs: docker
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_TO_AZURE == 'true' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net
+    steps:
+      - name: Download migration script
+        uses: actions/download-artifact@v4
+        with:
+          name: migration-script
+
+      - name: Log in to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Backup - record restore point (Azure SQL point-in-time restore)
+        run: |
+          echo "### Pre-deployment restore point" >> "$GITHUB_STEP_SUMMARY"
+          echo "UTC time: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Restore with: az sql db restore --dest-name <new-name> --time <time above> ..." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Backup - optional full database copy
+        if: ${{ vars.ENABLE_DB_COPY_BACKUP == 'true' }}
+        run: |
+          az sql db copy \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --server "${{ vars.AZURE_SQL_SERVER }}" \
+            --name "${{ vars.AZURE_SQL_DB }}" \
+            --dest-name "${{ vars.AZURE_SQL_DB }}-backup-$(date +%Y%m%d%H%M)"
+
+      - name: Allow this runner through the SQL firewall (temporary)
+        run: |
+          IP=$(curl -s https://api.ipify.org)
+          az sql server firewall-rule create \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --server "${{ vars.AZURE_SQL_SERVER }}" \
+            --name "gh-runner-${{ github.run_id }}" \
+            --start-ip-address "$IP" --end-ip-address "$IP"
+
+      - name: Apply database migrations
+        uses: azure/sql-action@v2.3
+        with:
+          connection-string: ${{ secrets.AZURE_SQL_CONNECTION_STRING }}
+          path: ./migrations.sql
+
+      - name: Remove temporary firewall rule
+        if: always()
+        run: |
+          az sql server firewall-rule delete \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --server "${{ vars.AZURE_SQL_SERVER }}" \
+            --name "gh-runner-${{ github.run_id }}" || true
+
+      - name: Deploy container to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          images: ${{ needs.docker.outputs.image }}
+
+      - name: Smoke test (application and database must answer)
+        run: |
+          URL="https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net/health"
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$URL" || true)
+            echo "Attempt $i -> HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 15
+          done
+          echo "Deployment health check failed" && exit 1
